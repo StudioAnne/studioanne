@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Anne — Mobile Preview</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Grotesk:wght@200;300;400;500;600;700&family=DM+Mono:wght@300;400&display=swap");
+
+:root {
+  --bk:#080808; --bk2:#0d0d0d;
+  --g1:#161616; --g2:#222; --g3:#333; --g4:#555; --g5:#888;
+  --wh:#D9D9D9;
+  --pu:#6D28D9; --pu-glow:rgba(109,40,217,.3);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:32px 16px 60px;
+  font-family:"Space Grotesk",sans-serif;
+  color:var(--wh);
+  min-height:100vh;
+}
+
+/* ── HEADER META ── */
+.meta{
+  font-family:"DM Mono",monospace;font-size:9px;
+  letter-spacing:.2em;color:#444;text-transform:uppercase;
+  margin-bottom:24px;text-align:center;
+}
+
+/* ── PHONE FRAME ── */
+.phone{
+  width:390px;
+  background:var(--bk);
+  border-radius:44px;
+  overflow:hidden;
+  border:1px solid #222;
+  box-shadow:0 40px 80px rgba(0,0,0,.7), 0 0 0 8px #111, 0 0 0 9px #1a1a1a;
+  position:relative;
+}
+
+/* Notch */
+.notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:120px;height:34px;
+  background:#111;border-radius:0 0 20px 20px;
+  z-index:100;
+}
+
+/* Contenido scrolleable dentro del teléfono */
+.phone-inner{
+  overflow-y:auto;
+  overflow-x:hidden;
+  height:844px;
+  scroll-behavior:smooth;
+}
+/* scrollbar invisible */
+.phone-inner::-webkit-scrollbar{display:none;}
+
+/* Canvas partículas */
+#cv{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ═══════════ SECCIONES ═══════════ */
+
+/* NAV MOBILE */
+.mnav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(8,8,8,.95);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--g1);
+  padding:0 20px;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:34px;
+}
+.mnav-logo{ display:block; }
+
+/* E como botón de menú */
+.mnav-emenu{
+  width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  position:relative;
+  border:1px solid var(--g2);border-radius:4px;
+  transition:border-color .25s,box-shadow .25s;
+  flex-shrink:0;
+}
+.mnav-emenu:hover,.mnav-emenu.open{
+  border-color:var(--pu);
+  box-shadow:0 0 14px rgba(109,40,217,.3);
+}
+/* Las 3 barras de la E — mismo DNA que el wordmark */
+.e-bar{
+  position:absolute;left:8px;right:8px;
+  background:var(--g4);
+  border-radius:1px;
+  transition:background .25s, transform .3s, opacity .25s, top .3s, width .3s;
+}
+.e-bar-1{ top:9px;  height:2px; }
+.e-bar-2{ top:17px; height:2px; width:calc(100% - 20px); } /* más corta = barra mid */
+.e-bar-3{ top:25px; height:2px; }
+
+/* Hover: barras se ponen moradas */
+.mnav-emenu:hover .e-bar,
+.mnav-emenu.open .e-bar{ background:var(--pu); }
+
+/* Open state: X */
+.mnav-emenu.open .e-bar-1{ top:17px; transform:rotate(45deg); width:calc(100% - 16px); }
+.mnav-emenu.open .e-bar-2{ opacity:0; transform:scaleX(0); }
+.mnav-emenu.open .e-bar-3{ top:17px; transform:rotate(-45deg); width:calc(100% - 16px); }
+
+/* Drawer menú */
+.mnav-drawer{
+  position:absolute;top:56px;left:0;right:0;
+  background:rgba(8,8,8,.98);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--g1);
+  z-index:49;
+  transform:translateY(-8px);
+  opacity:0;pointer-events:none;
+  transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .3s;
+}
+.mnav-drawer.open{
+  transform:translateY(0);
+  opacity:1;pointer-events:auto;
+}
+.mnav-drawer-inner{
+  padding:24px 24px 28px;
+  display:flex;flex-direction:column;gap:0;
+}
+.mnav-drawer a{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:22px;font-weight:300;
+  color:var(--g4);text-decoration:none;
+  padding:14px 0;
+  border-bottom:1px solid var(--g1);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:color .2s;
+  letter-spacing:-.01em;
+}
+.mnav-drawer a:last-child{ border-bottom:none; }
+.mnav-drawer a:hover{ color:var(--wh); }
+.mnav-drawer a span{ font-family:"DM Mono",monospace;font-size:9px;color:var(--pu);letter-spacing:.15em; }
+.mnav-drawer-cta{
+  margin-top:20px;padding-top:20px;border-top:1px solid var(--g1);
+}
+.mnav-drawer-cta a{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--pu);color:#fff !important;
+  font-family:"Space Grotesk",sans-serif;
+  font-size:14px;font-weight:500;
+  padding:14px 24px;border-radius:6px;
+  text-decoration:none;border-bottom:none !important;
+  transition:box-shadow .3s !important;
+}
+.mnav-drawer-cta a:hover{ box-shadow:0 0 30px rgba(109,40,217,.5) !important; }
+
+/* ── HERO MOBILE ── */
+.mhero{
+  position:relative;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding:40px 24px 40px;
+  overflow:hidden;
+  background:var(--bk);
+}
+
+/* BG type */
+.mhero-bg{
+  position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden;z-index:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.mhero-bg span{
+  font-family:"Orbitron",sans-serif;font-weight:900;
+  color:transparent;white-space:nowrap;
+  display:block;line-height:.9;
+}
+.mbg1{font-size:88px;-webkit-text-stroke:1px rgba(109,40,217,.06);letter-spacing:-.02em;}
+.mbg2{font-size:64px;-webkit-text-stroke:1px rgba(217,217,217,.025);letter-spacing:.06em;}
+
+/* Glow */
+.mhero-amb{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 50% 55%,rgba(109,40,217,.09) 0%,transparent 70%);
+}
+
+/* Eyebrow */
+.meyebrow{
+  position:relative;z-index:2;
+  font-family:"DM Mono",monospace;font-size:8px;letter-spacing:.28em;
+  color:var(--pu);text-transform:uppercase;
+  margin-bottom:20px;margin-top:8px;
+  animation:fadeUp .8s .2s both;
+}
+
+/* Avatar mobile — grande, protagonista */
+.mav{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:center;
+  animation:avFloat 5.5s ease-in-out infinite, fadeUp .9s .1s both;
+}
+.mav img{
+  width:min(320px,82vw);
+  display:block;
+  filter:drop-shadow(0 0 40px rgba(109,40,217,.22)) drop-shadow(0 0 80px rgba(109,40,217,.09));
+}
+.mav-glow{
+  position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+  width:60%;height:50px;
+  background:radial-gradient(ellipse,rgba(109,40,217,.35) 0%,transparent 70%);
+  animation:glowP 5.5s ease-in-out infinite;
+  pointer-events:none;
+}
+
+/* Texto hero mobile */
+.mhero-txt{
+  position:relative;z-index:2;
+  text-align:center;
+  animation:fadeUp .9s .4s both;
+}
+.mhero-h1{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:32px;font-weight:300;
+  color:var(--wh);line-height:1.1;letter-spacing:-.025em;
+  margin-bottom:10px;
+}
+.mhero-h1 strong{font-weight:700;}
+.mhero-sub{
+  font-size:14px;color:var(--g4);font-weight:300;
+  line-height:1.65;max-width:280px;margin:0 auto;
+}
+
+/* Botones mobile */
+.mbtns{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;gap:10px;
+  width:100%;max-width:280px;
+  margin-top:24px;
+  animation:fadeUp .9s .6s both;
+}
+.mbtn-p{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--pu);color:#fff;
+  font-family:"Space Grotesk",sans-serif;font-size:14px;font-weight:500;
+  padding:14px 24px;border:none;border-radius:6px;
+  text-decoration:none;width:100%;
+  transition:box-shadow .3s;
+}
+.mbtn-p:active{box-shadow:0 0 30px var(--pu-glow);}
+.mbtn-g{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:transparent;color:var(--g5);
+  font-family:"Space Grotesk",sans-serif;font-size:14px;font-weight:400;
+  padding:14px 24px;border:1px solid var(--g3);border-radius:6px;
+  text-decoration:none;width:100%;
+}
+
+/* Corner marks mobile */
+.mcorner{position:absolute;z-index:3;opacity:.45;}
+.mc-tl{top:16px;left:16px;}.mc-tr{top:16px;right:16px;transform:scaleX(-1);}
+.mc-bl{bottom:16px;left:16px;transform:scaleY(-1);}.mc-br{bottom:16px;right:16px;transform:scale(-1,-1);}
+
+/* Scan line */
+.mscan{
+  position:absolute;left:0;right:0;height:1px;
+  background:linear-gradient(to right,transparent 5%,rgba(109,40,217,.28) 50%,transparent 95%);
+  z-index:5;pointer-events:none;
+  animation:scan 8s linear infinite;
+}
+@keyframes scan{0%{top:0;opacity:0;}5%{opacity:.5;}95%{opacity:.4;}100%{top:100%;opacity:0;}}
+
+/* ── NARRATIVA MOBILE ── */
+.mnarr{
+  background:var(--bk);
+  border-top:1px solid var(--g1);
+  padding:80px 28px;
+  display:flex;flex-direction:column;gap:64px;
+}
+.mnarr-line{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:clamp(28px,7.5vw,36px);font-weight:300;
+  color:var(--g3);line-height:1.2;letter-spacing:-.03em;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1);
+}
+.mnarr-line.in{opacity:1;transform:translateY(0);}
+.mnarr-line .hl{color:var(--wh);font-weight:600;}
+.mnarr-line .ac{color:var(--pu);font-weight:600;}
+
+/* ── SERVICIOS MOBILE ── */
+.mserv{
+  background:var(--bk);
+  border-top:1px solid var(--g1);
+  padding:72px 24px;
+}
+.msec-lbl{
+  font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.26em;
+  color:var(--pu);text-transform:uppercase;
+  margin-bottom:40px;display:flex;align-items:center;gap:12px;
+}
+.msec-lbl::before{content:'';width:16px;height:1px;background:var(--pu);}
+.mserv-title{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:32px;font-weight:300;
+  color:var(--wh);letter-spacing:-.03em;line-height:1.1;
+  margin-bottom:10px;
+}
+.mserv-title strong{font-weight:700;}
+.mserv-title .pu{color:var(--pu);}
+.mserv-sub{font-size:13px;color:var(--g4);font-weight:300;line-height:1.7;margin-bottom:36px;}
+.mserv-list{display:flex;flex-direction:column;gap:2px;}
+.mserv-item{
+  background:var(--bk2);border:1px solid var(--g1);
+  border-radius:6px;padding:28px 24px;
+  position:relative;overflow:hidden;
+}
+.mserv-num{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.2em;color:var(--pu);margin-bottom:12px;display:block;}
+.mserv-name{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:600;color:var(--wh);margin-bottom:8px;letter-spacing:-.01em;}
+.mserv-desc{font-size:13px;color:var(--g4);line-height:1.7;font-weight:300;}
+.mserv-cta{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:16px;
+  font-family:"DM Mono",monospace;font-size:9px;
+  letter-spacing:.15em;color:var(--pu);text-transform:uppercase;
+  text-decoration:none;
+}
+
+/* ── PROCESO MOBILE ── */
+.mproc{
+  background:var(--bk);border-top:1px solid var(--g1);
+  padding:72px 24px;
+}
+.mproc-list{display:flex;flex-direction:column;gap:0;}
+.mproc-item{
+  display:grid;grid-template-columns:44px 1fr;gap:16px;
+  padding:24px 0;border-bottom:1px solid var(--g1);
+  align-items:start;
+}
+.mproc-n{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.15em;color:var(--pu);padding-top:3px;}
+.mproc-t{font-family:"Space Grotesk",sans-serif;font-size:16px;font-weight:600;color:var(--wh);margin-bottom:6px;}
+.mproc-d{font-size:12px;color:var(--g4);line-height:1.65;font-weight:300;}
+
+/* ── CTA MOBILE ── */
+.mcta{
+  background:var(--bk);border-top:1px solid var(--g1);
+  padding:80px 24px 60px;
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.mcta-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(109,40,217,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(109,40,217,.03) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 90% 90% at 50% 50%,black 0%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 90% at 50% 50%,black 0%,transparent 70%);
+}
+.mcta-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 50% 50%,rgba(109,40,217,.09) 0%,transparent 70%);
+}
+.mcta-av{width:min(180px,46vw);margin:0 auto 36px;animation:avFloat 5.5s ease-in-out infinite;}
+.mcta-av img{width:100%;filter:drop-shadow(0 0 30px rgba(109,40,217,.3));}
+.mcta-lbl{
+  font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.26em;
+  color:var(--pu);text-transform:uppercase;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+}
+.mcta-lbl::before,.mcta-lbl::after{content:'';width:24px;height:1px;background:var(--pu);opacity:.5;}
+.mcta-h{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:52px;font-weight:700;
+  color:var(--wh);line-height:1;letter-spacing:-.04em;margin-bottom:8px;
+}
+.mcta-h2{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:28px;font-weight:300;
+  color:transparent;-webkit-text-stroke:1px rgba(217,217,217,.3);
+  line-height:1.2;letter-spacing:-.03em;margin-bottom:20px;
+}
+.mcta-desc{
+  font-size:14px;color:var(--g4);font-weight:300;
+  line-height:1.7;margin-bottom:36px;
+}
+.mcta-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  background:transparent;color:var(--wh);
+  font-family:"Space Grotesk",sans-serif;font-size:14px;font-weight:500;
+  padding:16px 36px;border:1px solid rgba(255,255,255,.18);border-radius:6px;
+  text-decoration:none;width:100%;max-width:300px;
+  position:relative;overflow:hidden;
+  transition:border-color .3s,box-shadow .3s;
+}
+.mcta-btn:active{border-color:var(--pu);box-shadow:0 0 40px var(--pu-glow);}
+.mcta-div{width:100%;height:1px;background:linear-gradient(to right,transparent,var(--g2),transparent);margin:40px 0 32px;}
+/* Contact links mobile */
+.mcta-links{display:flex;flex-direction:column;gap:2px;width:100%;}
+.mcta-link{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 20px;
+  text-decoration:none;
+  border:1px solid transparent;border-radius:5px;
+  transition:border-color .25s,background .25s;
+  position:relative;
+}
+.mcta-link::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:var(--pu);transform:scaleX(0);transform-origin:left;
+  transition:transform .3s cubic-bezier(.22,1,.36,1);
+}
+.mcta-link:active{border-color:rgba(109,40,217,.2);background:rgba(109,40,217,.04);}
+.mcta-link:active::after{transform:scaleX(1);}
+.mcta-link svg{color:var(--g4);flex-shrink:0;transition:color .25s;}
+.mcta-link:active svg{color:var(--pu);}
+.mcta-link-info{display:flex;flex-direction:column;gap:3px;text-align:left;}
+.mcta-link-v{font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:500;color:var(--g5);}
+.mcta-link-l{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:.15em;color:var(--g3);text-transform:uppercase;}
+
+/* Footer mobile */
+.mfooter{
+  background:var(--bk);border-top:1px solid var(--g1);
+  padding:28px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mft-r{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:.1em;color:var(--g3);text-align:right;line-height:1.8;}
+
+/* Animations */
+@keyframes avFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+@keyframes glowP{0%,100%{opacity:.5;}50%{opacity:1;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+
+/* Reveal */
+.rv{opacity:0;transform:translateY(20px);filter:blur(3px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1),filter .75s;}
+.rv.in{opacity:1;transform:none;filter:blur(0);}
+.rv.d1{transition-delay:.1s;}.rv.d2{transition-delay:.2s;}.rv.d3{transition-delay:.3s;}.rv.d4{transition-delay:.4s;}
+</style>
+</head>
+<body>
+
+<div class="meta">Studio Anne · Mobile Preview · 390px</div>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <div class="phone-inner" id="phoneInner">
+
+    <!-- NAV -->
+    <!-- NAV con E como hamburguesa -->
+    <div class="mnav" style="position:relative;">
+      <!-- Logo -->
+      <svg width="120" viewBox="0 0 800 96" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible;">
+        <text x="14" y="74" font-family="Orbitron,sans-serif" font-size="68" font-weight="700" letter-spacing="4">
+          <tspan fill="#D9D9D9">STUDIO ANN</tspan><tspan data-wm-e="mb1" fill="transparent">E</tspan>
+        </text>
+        <polygon id="wm-b1-mb1" fill="#6D28D9"/>
+        <polygon id="wm-b2-mb1" fill="#6D28D9"/>
+        <polygon id="wm-b3-mb1" fill="#6D28D9"/>
+      </svg>
+
+      <!-- E como botón de menú — las 3 barras son la E del wordmark -->
+      <div class="mnav-emenu" id="eMenuBtn" onclick="toggleMenu()">
+        <div class="e-bar e-bar-1"></div>
+        <div class="e-bar e-bar-2"></div>
+        <div class="e-bar e-bar-3"></div>
+      </div>
+
+      <!-- Drawer -->
+      <div class="mnav-drawer" id="eMenuDrawer">
+        <div class="mnav-drawer-inner">
+          <a href="#narrativa" onclick="closeMenu()">Sobre mí <span>01</span></a>
+          <a href="#mservicios" onclick="closeMenu()">Servicios <span>02</span></a>
+          <a href="#mproc" onclick="closeMenu()">Proceso <span>03</span></a>
+          <a href="#mcta" onclick="closeMenu()">Contacto <span>04</span></a>
+          <div class="mnav-drawer-cta">
+            <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank">
+              💬 Hablemos por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="mhero">
+      <div class="mscan"></div>
+      <div class="mcorner mc-tl"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 8V1h7" stroke="#6D28D9" stroke-width="1.4" stroke-linecap="square"/></svg></div>
+      <div class="mcorner mc-tr"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 8V1h7" stroke="#6D28D9" stroke-width="1.4" stroke-linecap="square"/></svg></div>
+      <div class="mcorner mc-bl"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 8V1h7" stroke="#6D28D9" stroke-width="1.4" stroke-linecap="square"/></svg></div>
+      <div class="mcorner mc-br"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 8V1h7" stroke="#6D28D9" stroke-width="1.4" stroke-linecap="square"/></svg></div>
+
+      <div class="mhero-bg">
+        <span class="mbg1">STUDIO</span>
+        <span class="mbg2">ANNE</span>
+      </div>
+      <div class="mhero-amb"></div>
+
+      <div class="meyebrow">Web · AI · Automation</div>
+
+      <!-- Avatar — protagonista -->
+      <div class="mav">
+        <img src="avatar.svg" alt="Anne"/>
+        <div class="mav-glow"></div>
+      </div>
+
+      <div class="mhero-txt">
+        <h1 class="mhero-h1">Hola, soy <strong>Anne.</strong></h1>
+        <p class="mhero-sub">Hago que las marcas se vean mejor en internet.</p>
+      </div>
+
+      <div class="mbtns">
+        <a href="#mservicios" class="mbtn-p">Ver proyectos →</a>
+        <a href="#mcta" class="mbtn-g">Hablemos</a>
+      </div>
+    </div>
+
+    <!-- NARRATIVA -->
+    <div class="mnarr" id="narrativa">
+      <div class="mnarr-line">No me obsesiona<br><span class="hl">hacer más webs.</span></div>
+      <div class="mnarr-line">Me obsesiona<br><span class="ac">hacerlas mejor.</span></div>
+      <div class="mnarr-line">Creo que los<br><span class="hl">detalles importan.</span></div>
+      <div class="mnarr-line">Que una web <span class="hl">rápida</span><br>vale más.</div>
+      <div class="mnarr-line">Y que <span class="hl">menos</span><br>puede decir <span class="ac">más.</span></div>
+    </div>
+
+    <!-- SERVICIOS -->
+    <div class="mserv" id="mservicios">
+      <div class="msec-lbl rv">Servicios</div>
+      <h2 class="mserv-title rv">Lo que puedo<br><strong>crear para</strong><span class="pu"> ti.</span></h2>
+      <p class="mserv-sub rv">Claridad, personalidad y atención al detalle.</p>
+      <div class="mserv-list">
+        <div class="mserv-item rv d1">
+          <span class="mserv-num">01</span>
+          <div class="mserv-name">Webs</div>
+          <p class="mserv-desc">Desde una landing hasta una web completa. Diseñada para destacar y convertir.</p>
+          <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" class="mserv-cta">Hablemos →</a>
+        </div>
+        <div class="mserv-item rv d2">
+          <span class="mserv-num">02</span>
+          <div class="mserv-name">Aplicaciones</div>
+          <p class="mserv-desc">Herramientas digitales con IA y automatización que resuelven problemas reales.</p>
+          <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" class="mserv-cta">Hablemos →</a>
+        </div>
+        <div class="mserv-item rv d3">
+          <span class="mserv-num">03</span>
+          <div class="mserv-name">Experiencias</div>
+          <p class="mserv-desc">Interfaces que hacen que una marca se sienta diferente al resto.</p>
+          <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" class="mserv-cta">Hablemos →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROCESO -->
+    <div class="mproc" id="mproc">
+      <div class="msec-lbl rv">Proceso</div>
+      <div class="mproc-list">
+        <div class="mproc-item rv"><span class="mproc-n">01</span><div><div class="mproc-t">Entender</div><p class="mproc-d">Entiendo tu negocio y tus objetivos antes de diseñar.</p></div></div>
+        <div class="mproc-item rv d1"><span class="mproc-n">02</span><div><div class="mproc-t">Diseñar</div><p class="mproc-d">Una experiencia clara con dirección visual propia.</p></div></div>
+        <div class="mproc-item rv d2"><span class="mproc-n">03</span><div><div class="mproc-t">Construir</div><p class="mproc-d">Código limpio, resultado preciso.</p></div></div>
+        <div class="mproc-item rv d3"><span class="mproc-n">04</span><div><div class="mproc-t">Pulir</div><p class="mproc-d">Ajustamos hasta que todo esté bien.</p></div></div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="mcta" id="mcta">
+      <div class="mcta-grid"></div>
+      <div class="mcta-glow"></div>
+      <div class="mcta-av rv"><img src="avatar.svg" alt="Anne"/></div>
+      <div class="mcta-lbl rv d1">¿Listo para empezar?</div>
+      <div class="mcta-h rv d2">Hablemos.</div>
+      <div class="mcta-h2 rv d2">Creemos algo increíble.</div>
+      <p class="mcta-desc rv d3">Cuéntame tu idea. Yo me encargo de convertirla en algo que se vea increíble.</p>
+      <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" class="mcta-btn rv d4">
+        💬 Escribir por WhatsApp →
+      </a>
+      <div class="mcta-div rv d4"></div>
+      <div class="mcta-links rv d4">
+        <a href="mailto:hola@studioanne.com" class="mcta-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 7l10 7 10-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <div class="mcta-link-info"><span class="mcta-link-v">hola@studioanne.com</span><span class="mcta-link-l">Email directo</span></div>
+        </a>
+        <a href="https://www.instagram.com/by_studioanne/" target="_blank" class="mcta-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+          <div class="mcta-link-info"><span class="mcta-link-v">@by_studioanne</span><span class="mcta-link-l">Instagram</span></div>
+        </a>
+        <a href="https://www.tiktok.com/@bystudioanne" target="_blank" class="mcta-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M19 8.5a4.5 4.5 0 01-4.5-4.5h-3V15.5a2.5 2.5 0 11-2.5-2.5c.28 0 .54.05.78.13V9.6a6.5 6.5 0 104.72 6.27V8.5H19z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <div class="mcta-link-info"><span class="mcta-link-v">@bystudioanne</span><span class="mcta-link-l">TikTok</span></div>
+        </a>
+        <div class="mcta-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
+          <div class="mcta-link-info"><span class="mcta-link-v">Ubicación</span><span class="mcta-link-l">Trabajo remoto · todo el mundo</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="mfooter">
+      <svg width="80" viewBox="0 0 800 96" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible;">
+  <text x="14" y="74" font-family="Orbitron,sans-serif" font-size="68" font-weight="700" letter-spacing="4">
+    <tspan fill="#1a1a1a">STUDIO ANN</tspan><tspan data-wm-e="mb2" fill="transparent">E</tspan>
+  </text>
+  <polygon id="wm-b1-mb2" fill="#6D28D9"/>
+  <polygon id="wm-b2-mb2" fill="#6D28D9"/>
+  <polygon id="wm-b3-mb2" fill="#6D28D9"/>
+</svg>
+      <div class="mft-r">Disponible globalmente · Trabajo remoto<br><span style="color:#111;">© 2026 Studio Anne</span></div>
+    </div>
+
+  </div><!-- /phone-inner -->
+</div><!-- /phone -->
+
+<script>
+// E Menu toggle
+function toggleMenu() {
+  var btn    = document.getElementById('eMenuBtn');
+  var drawer = document.getElementById('eMenuDrawer');
+  var open   = btn.classList.toggle('open');
+  drawer.classList.toggle('open', open);
+}
+// Cierra al hacer scroll
+document.getElementById('phoneInner').addEventListener('scroll', closeMenu, {passive:true});
+
+// ── SCROLL INTERNO — los links del menú scrollean dentro del phone-inner
+function closeMenu() {
+  document.getElementById('eMenuBtn').classList.remove('open');
+  document.getElementById('eMenuDrawer').classList.remove('open');
+}
+// Override href navigation para scrollear dentro del frame
+document.querySelectorAll('.mnav-drawer a[href^="#"]').forEach(function(link) {
+  link.addEventListener('click', function(e) {
+    e.preventDefault();
+    closeMenu();
+    var targetId = this.getAttribute('href').slice(1);
+    var target = document.getElementById(targetId);
+    if (target) {
+      setTimeout(function() {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300); // pequeño delay para que cierre el menú primero
+    }
+  });
+});
+
+// ── GLOW EN BOTONES AL TOCAR
+// Añade un flash morado sutil en cualquier elemento tocable
+function addTouchGlow(selector, glowColor) {
+  document.querySelectorAll(selector).forEach(function(el) {
+    el.addEventListener('touchstart', function() {
+      el.style.boxShadow = '0 0 28px rgba(109,40,217,.55), 0 0 8px rgba(109,40,217,.3)';
+      el.style.transform = 'translateY(-1px)';
+    }, { passive: true });
+    el.addEventListener('touchend', function() {
+      setTimeout(function() {
+        el.style.boxShadow = '';
+        el.style.transform = '';
+      }, 400);
+    }, { passive: true });
+  });
+}
+
+// Aplicar a todos los botones y links tocables
+addTouchGlow('.mbtn-p', 'purple');
+addTouchGlow('.mbtn-g', 'purple');
+addTouchGlow('.mcta-btn', 'purple');
+addTouchGlow('.mserv-cta', 'purple');
+addTouchGlow('.mcta-link', 'purple');
+addTouchGlow('.mnav-drawer-cta a', 'purple');
+addTouchGlow('.mserv-item', 'purple');
+
+// Reveal dentro del teléfono
+const inner = document.getElementById('phoneInner');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); } });
+}, { threshold: .1, root: inner });
+document.querySelectorAll('.rv, .mnarr-line').forEach(el => obs.observe(el));
+</script>
+
+<script>
+(function() {
+  function positionWM() {
+    document.querySelectorAll('[data-wm-e]').forEach(function(eTspan) {
+      var id = eTspan.getAttribute('data-wm-e');
+      var b1 = document.getElementById('wm-b1-'+id);
+      var b2 = document.getElementById('wm-b2-'+id);
+      var b3 = document.getElementById('wm-b3-'+id);
+      if (!b1) return;
+      try {
+        var bb = eTspan.getBBox();
+        // x = posición real de la E (incluye el gap de letter-spacing antes de ella)
+        var x  = bb.x;
+        var W  = bb.width;  // ancho real del glifo E en Orbitron 700 @ 68px
+        
+        // Proporciones basadas en el trazo de Orbitron 700 a 68px
+        // El trazo de Orbitron es ~13px, usamos eso para las barras
+        var bH   = 14;   // grosor de cada barra
+        var gap  = 11;   // espacio entre barras
+        var cham = 9;    // chaflán 45°
+        var top  = 8;    // y inicio de la caja (alineado con el texto)
+
+        // Barra TOP — chaflán en esquina superior derecha
+        b1.setAttribute('points', [
+          x+','+top,
+          (x+W)+','+top,
+          (x+W+cham)+','+(top+cham),
+          (x+W+cham)+','+(top+bH),
+          x+','+(top+bH)
+        ].join(' '));
+
+        // Barra MID — 82% del ancho, chaflán superior derecho
+        var t2 = top + bH + gap;
+        var W2 = W * 0.82;
+        b2.setAttribute('points', [
+          x+','+t2,
+          (x+W2)+','+t2,
+          (x+W2+cham)+','+(t2+cham),
+          (x+W2+cham)+','+(t2+bH),
+          x+','+(t2+bH)
+        ].join(' '));
+
+        // Barra BOT — ancho completo, chaflán inferior derecho (espejo del top)
+        var t3 = t2 + bH + gap;
+        b3.setAttribute('points', [
+          x+','+t3,
+          (x+W)+','+t3,
+          (x+W)+','+(t3+bH-cham),
+          (x+W-cham)+','+(t3+bH),
+          x+','+(t3+bH)
+        ].join(' '));
+
+      } catch(e) {}
+    });
+  }
+
+  positionWM();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function() {
+      positionWM();
+      setTimeout(positionWM, 150);
+    });
+  }
+  setTimeout(positionWM, 400);
+  setTimeout(positionWM, 900);
+})();
+</script>
+</body>
+</html>

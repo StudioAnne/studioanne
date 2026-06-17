@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Anne</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Grotesk:wght@200;300;400;500;600;700&family=DM+Mono:wght@300;400&display=swap");
+
+:root {
+  --bk:#080808; --bk2:#0d0d0d;
+  --g1:#161616; --g2:#222; --g3:#333; --g4:#555; --g5:#888;
+  --wh:#D9D9D9;
+  --pu:#6D28D9; --pu-glow:rgba(109,40,217,.32); --pu-dim:rgba(109,40,217,.1);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bk);color:var(--wh);font-family:"Space Grotesk",sans-serif;overflow-x:hidden;cursor:none;}
+
+/* ─── CURSOR ─── */
+#cur,#trail{position:fixed;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);z-index:9999;}
+#cur{width:8px;height:8px;background:var(--pu);transition:width .2s,height .2s,opacity .2s;}
+#trail{width:30px;height:30px;border:1px solid rgba(109,40,217,.4);z-index:9998;transition:border-color .25s;}
+
+/* ─── CANVAS ─── */
+#cv{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ─── NAV ─── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  padding:0 56px;height:66px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid transparent;
+  transition:background .5s,backdrop-filter .5s,border-color .5s;
+}
+nav.on{background:rgba(8,8,8,.9);backdrop-filter:blur(24px);border-bottom-color:var(--g1);}
+.nl{display:flex;gap:2px;}
+.nl a{
+  font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--g4);text-decoration:none;
+  padding:7px 14px;border-radius:3px;transition:color .2s,background .2s;
+}
+.nl a:hover{color:var(--wh);background:rgba(255,255,255,.04);}
+.nav-cta{
+  font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--wh);text-decoration:none;
+  border:1px solid var(--g3);padding:9px 24px;border-radius:5px;
+  transition:all .3s;
+}
+.nav-cta:hover{
+  border-color:var(--pu);
+  box-shadow:0 0 22px var(--pu-glow),inset 0 0 22px rgba(109,40,217,.05);
+  transform:translateY(-1px);
+}
+
+/* ══════════════════════════════════
+   HERO — sin tocar
+══════════════════════════════════ */
+#hero{
+  position:relative;height:100vh;min-height:700px;overflow:hidden;
+  display:grid;
+  grid-template-columns:220px 1fr 220px;
+  grid-template-rows:66px 1fr auto auto 60px;
+  align-items:center;
+}
+.hbg{position:absolute;inset:0;z-index:1;pointer-events:none;user-select:none;overflow:hidden;}
+#bgw1{position:absolute;font-family:"Orbitron",sans-serif;font-weight:900;font-size:clamp(160px,22vw,320px);color:transparent;-webkit-text-stroke:1px rgba(109,40,217,.055);white-space:nowrap;letter-spacing:-.02em;top:50%;left:50%;transform:translate(-50%,-55%);will-change:transform;}
+#bgw2{position:absolute;font-family:"Orbitron",sans-serif;font-weight:900;font-size:clamp(110px,15vw,210px);color:transparent;-webkit-text-stroke:1px rgba(217,217,217,.024);white-space:nowrap;letter-spacing:.08em;top:50%;left:50%;transform:translate(-50%,-14%);will-change:transform;}
+.h-amb{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(109,40,217,.08) 0%,transparent 70%);}
+
+.h-av{grid-column:2;grid-row:2;position:relative;z-index:5;display:flex;align-items:center;justify-content:center;height:100%;padding-top:12px;}
+.h-av img{height:clamp(360px,60vh,560px);width:auto;display:block;filter:drop-shadow(0 0 50px rgba(109,40,217,.22)) drop-shadow(0 0 120px rgba(109,40,217,.09));animation:avFloat 5.5s ease-in-out infinite;will-change:transform;}
+@keyframes avFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-13px);}}
+.h-av-glow{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:55%;height:70px;background:radial-gradient(ellipse,rgba(109,40,217,.38) 0%,transparent 70%);z-index:1;pointer-events:none;animation:glowP 5.5s ease-in-out infinite;}
+@keyframes glowP{0%,100%{opacity:.5;transform:translateX(-50%) scaleX(1);}50%{opacity:1;transform:translateX(-50%) scaleX(1.2);}}
+
+.h-text{grid-column:2;grid-row:3;position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;opacity:0;animation:fadeUp .9s .4s forwards;}
+.h-eye{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.28em;color:var(--pu);text-transform:uppercase;}
+.h-h1{font-family:"Space Grotesk",sans-serif;font-size:clamp(28px,3.6vw,48px);font-weight:300;color:var(--wh);line-height:1.1;letter-spacing:-.03em;}
+.h-h1 strong{font-weight:700;}
+.h-sub{font-size:clamp(13px,1.2vw,15px);color:var(--g4);font-weight:300;max-width:340px;line-height:1.65;}
+
+.h-btns{grid-column:2;grid-row:4;position:relative;z-index:6;display:flex;gap:12px;align-items:center;justify-content:center;padding-top:16px;opacity:0;animation:fadeUp .9s .6s forwards;}
+
+.h-left{grid-column:1;grid-row:2/5;position:relative;z-index:6;display:flex;flex-direction:column;justify-content:center;padding:0 20px 0 48px;gap:32px;opacity:0;animation:fadeUp .9s .65s forwards;}
+.h-right{grid-column:3;grid-row:2/5;position:relative;z-index:6;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 48px 0 20px;gap:32px;text-align:right;opacity:0;animation:fadeUp .9s .65s forwards;}
+.hitem{display:flex;flex-direction:column;gap:4px;}
+.hitem-label{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:.18em;color:var(--pu);text-transform:uppercase;}
+.hitem-val{font-family:"Space Grotesk",sans-serif;font-size:clamp(13px,1.3vw,16px);font-weight:400;color:var(--g5);line-height:1.3;}
+
+.h-sep{position:absolute;top:66px;bottom:0;z-index:3;width:1px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.05) 20%,rgba(255,255,255,.05) 80%,transparent);}
+.h-sep-l{left:220px;}.h-sep-r{right:220px;}
+.hc{position:absolute;z-index:7;opacity:.5;}.hc svg{display:block;}
+.hc-tl{top:74px;left:40px;}.hc-tr{top:74px;right:40px;transform:scaleX(-1);}
+.hc-bl{bottom:50px;left:40px;transform:scaleY(-1);}.hc-br{bottom:50px;right:40px;transform:scale(-1,-1);}
+.h-scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(to right,transparent 5%,rgba(109,40,217,.28) 50%,transparent 95%);z-index:8;pointer-events:none;animation:scan 8s linear infinite;}
+@keyframes scan{0%{top:66px;opacity:0;}5%{opacity:.6;}95%{opacity:.5;}100%{top:100%;opacity:0;}}
+.h-scroll{grid-column:2;grid-row:5;position:relative;z-index:7;font-family:"DM Mono",monospace;font-size:8px;letter-spacing:.22em;color:var(--g3);text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:10px;animation:sh 3s ease-in-out infinite;}
+@keyframes sh{0%,100%{opacity:.2;}50%{opacity:.7;}}
+.h-scroll::before,.h-scroll::after{content:'';width:20px;height:1px;background:var(--g3);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+
+/* ─── BUTTONS ─── */
+.btn-p{display:inline-flex;align-items:center;gap:8px;background:var(--pu);color:#fff;font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:500;padding:13px 32px;border:1px solid var(--pu);border-radius:6px;cursor:none;text-decoration:none;position:relative;overflow:hidden;transition:box-shadow .3s,transform .25s;}
+.btn-p::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.08);opacity:0;transition:opacity .2s;}
+.btn-p:hover{box-shadow:0 0 40px var(--pu-glow),0 8px 28px rgba(109,40,217,.3);transform:translateY(-2px);}
+.btn-p:hover::after{opacity:1;}
+.btn-g{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.025);color:var(--g5);font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:400;padding:13px 26px;border:1px solid var(--g3);border-radius:6px;cursor:none;text-decoration:none;backdrop-filter:blur(8px);transition:all .3s;}
+.btn-g:hover{border-color:rgba(109,40,217,.5);color:var(--wh);box-shadow:0 0 22px rgba(109,40,217,.15);transform:translateY(-2px);background:rgba(109,40,217,.06);}
+
+/* ─── REVEAL ─── */
+.rv{opacity:0;transform:translateY(28px);filter:blur(4px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1),filter .85s;}
+.rv.in{opacity:1;transform:none;filter:blur(0);}
+.rv.d1{transition-delay:.1s;}.rv.d2{transition-delay:.2s;}.rv.d3{transition-delay:.3s;}
+.rv.d4{transition-delay:.4s;}.rv.d5{transition-delay:.5s;}.rv.d6{transition-delay:.6s;}
+
+/* ─── SECCIONES ─── */
+.sec{position:relative;z-index:1;padding:130px 64px;border-top:1px solid var(--g1);}
+.sec-lbl{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.26em;color:var(--pu);text-transform:uppercase;margin-bottom:64px;display:flex;align-items:center;gap:14px;}
+.sec-lbl::before{content:'';width:20px;height:1px;background:var(--pu);}
+
+/* ══════════════════════════════════
+   NARRATIVA
+══════════════════════════════════ */
+#narrativa{position:relative;border-top:1px solid var(--g1);}
+.narr-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:1;}
+.narr-amb{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(109,40,217,.05) 0%,transparent 70%);}
+.narr-phrase{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 80px;text-align:center;opacity:0;transform:translateY(20px) scale(.97);transition:opacity .65s cubic-bezier(.22,1,.36,1),transform .65s cubic-bezier(.22,1,.36,1);pointer-events:none;}
+.narr-phrase.active{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.narr-phrase.exit{opacity:0;transform:translateY(-20px) scale(1.03);}
+.narr-txt{font-family:"Space Grotesk",sans-serif;font-size:clamp(36px,6vw,80px);font-weight:300;color:var(--g3);line-height:1.15;letter-spacing:-.04em;}
+.narr-txt .hl{color:var(--wh);font-weight:600;}.narr-txt .ac{color:var(--pu);font-weight:600;}.narr-txt .dim{color:var(--g4);font-style:italic;}
+.narr-num{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.25em;color:var(--g3);text-transform:uppercase;opacity:0;transition:opacity .4s;}
+.narr-phrase.active .narr-num{opacity:1;}
+.narr-spacer{height:700vh;}
+.ndots{position:fixed;right:36px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .4s;}
+.ndots.show{opacity:1;}
+.nd{width:5px;height:5px;border-radius:50%;background:var(--g3);transition:background .3s,transform .3s,box-shadow .3s;}
+.nd.on{background:var(--pu);transform:scale(1.5);box-shadow:0 0 8px var(--pu-glow);}
+
+/* ══════════════════════════════════
+   SERVICIOS
+══════════════════════════════════ */
+.serv-title{font-family:"Space Grotesk",sans-serif;font-size:clamp(36px,5vw,64px);font-weight:300;color:var(--wh);letter-spacing:-.04em;line-height:1.05;margin-bottom:16px;}
+.serv-title strong{font-weight:700;}.serv-title .pu{color:var(--pu);font-weight:600;}
+.serv-subtitle{font-size:15px;color:var(--g4);font-weight:300;max-width:440px;line-height:1.7;margin-bottom:64px;}
+.serv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;}
+.serv-card{background:var(--bk2);border:1px solid var(--g1);padding:44px 36px;position:relative;overflow:hidden;transition:border-color .35s,transform .35s,box-shadow .35s;cursor:none;display:flex;flex-direction:column;}
+.serv-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,var(--pu),transparent);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.22,1,.36,1);}
+.serv-card::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(109,40,217,.07) 0%,transparent 60%);opacity:0;transition:opacity .4s;pointer-events:none;}
+.serv-card:hover{border-color:rgba(109,40,217,.25);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 40px rgba(109,40,217,.08);}
+.serv-card:hover::before{transform:scaleX(1);}.serv-card:hover::after{opacity:1;}
+.serv-num{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.2em;color:var(--pu);margin-bottom:28px;display:block;}
+.serv-icon{width:40px;height:40px;border:1px solid var(--g2);border-radius:4px;display:flex;align-items:center;justify-content:center;margin-bottom:24px;transition:border-color .3s,box-shadow .3s;flex-shrink:0;}
+.serv-card:hover .serv-icon{border-color:var(--pu);box-shadow:0 0 16px rgba(109,40,217,.2);}
+.serv-name{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:600;color:var(--wh);letter-spacing:-.02em;margin-bottom:12px;}
+.serv-desc{font-size:13px;color:var(--g4);line-height:1.75;font-weight:300;flex:1;}
+.serv-cta{display:inline-flex;align-items:center;gap:8px;margin-top:28px;font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.15em;color:var(--g4);text-transform:uppercase;text-decoration:none;transition:color .25s,gap .25s;cursor:none;}
+.serv-cta span{transition:transform .25s;}.serv-cta:hover{color:var(--pu);gap:12px;}.serv-cta:hover span{transform:translateX(4px);}
+
+/* ══════════════════════════════════
+   PROCESO
+══════════════════════════════════ */
+.proc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;}
+.pc{background:rgba(255,255,255,.015);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.05);border-radius:6px;padding:36px 28px;position:relative;overflow:hidden;transition:border-color .35s,transform .35s,box-shadow .35s;cursor:none;}
+.pc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--pu);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.22,1,.36,1);}
+.pc::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(109,40,217,.08) 0%,transparent 60%);opacity:0;transition:opacity .35s;pointer-events:none;}
+.pc:hover{border-color:rgba(109,40,217,.28);transform:translateY(-5px);box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 32px rgba(109,40,217,.1);}
+.pc:hover::before{transform:scaleX(1);}.pc:hover::after{opacity:1;}
+.pc-num{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.2em;color:var(--pu);margin-bottom:20px;display:block;}
+.pc-title{font-family:"Space Grotesk",sans-serif;font-size:17px;font-weight:600;color:var(--wh);letter-spacing:-.01em;margin-bottom:12px;}
+.pc-desc{font-size:13px;color:var(--g4);line-height:1.7;font-weight:300;}
+
+/* ══════════════════════════════════
+   CTA FINAL — rediseño completo
+══════════════════════════════════ */
+#contacto{
+  position:relative;overflow:hidden;
+  padding:140px 64px 100px;
+  border-top:1px solid var(--g1);
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:1;
+}
+
+/* Canvas de partículas local (separado del global) */
+#cv-cta{position:absolute;inset:0;z-index:0;pointer-events:none;}
+
+/* Grilla de fondo */
+.cta-grid-bg{
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(109,40,217,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(109,40,217,.035) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,black 0%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,black 0%,transparent 70%);
+}
+
+/* Glow central animado */
+.cta-glow{
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 55% 55% at 50% 50%,rgba(109,40,217,.11) 0%,transparent 65%);
+  animation:ctaGlowPulse 4s ease-in-out infinite;
+}
+@keyframes ctaGlowPulse{0%,100%{opacity:.7;}50%{opacity:1;}}
+
+/* Avatar */
+.cta-av{position:relative;z-index:2;width:clamp(150px,20vw,240px);margin-bottom:44px;animation:avFloat 5.5s ease-in-out infinite;}
+.cta-av img{width:100%;filter:drop-shadow(0 0 40px rgba(109,40,217,.32));}
+
+/* Label */
+.cta-lbl{
+  position:relative;z-index:2;
+  font-family:"DM Mono",monospace;font-size:10px;
+  letter-spacing:.3em;color:var(--pu);text-transform:uppercase;
+  margin-bottom:24px;
+  display:flex;align-items:center;gap:16px;
+}
+.cta-lbl::before,.cta-lbl::after{content:'';width:40px;height:1px;background:var(--pu);opacity:.5;}
+
+/* Headline principal */
+.cta-headline{
+  position:relative;z-index:2;
+  text-align:center;margin-bottom:20px;
+}
+.cta-h-line1{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:clamp(52px,9vw,120px);font-weight:700;
+  color:var(--wh);line-height:1;letter-spacing:-.05em;display:block;
+}
+.cta-h-line2{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:clamp(36px,6.5vw,86px);font-weight:300;
+  color:transparent;-webkit-text-stroke:1px rgba(217,217,217,.35);
+  line-height:1.1;letter-spacing:-.04em;display:block;margin-top:4px;
+}
+
+/* Descripción */
+.cta-desc{
+  position:relative;z-index:2;
+  font-size:15px;color:var(--g4);font-weight:300;
+  max-width:400px;line-height:1.75;text-align:center;margin-bottom:48px;
+}
+
+/* Botón CTA principal — WhatsApp */
+.btn-cta{
+  position:relative;z-index:2;
+  display:inline-flex;align-items:center;gap:12px;
+  background:transparent;color:var(--wh);
+  font-family:"Space Grotesk",sans-serif;font-size:15px;font-weight:500;
+  padding:18px 52px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;cursor:none;text-decoration:none;
+  overflow:hidden;
+  transition:border-color .3s,transform .25s,box-shadow .3s;
+}
+/* fill animado en hover */
+.btn-cta::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(109,40,217,.5),rgba(109,40,217,.2));
+  opacity:0;transition:opacity .35s;
+}
+.btn-cta:hover{
+  border-color:var(--pu);
+  transform:translateY(-2px);
+  box-shadow:0 0 55px var(--pu-glow),0 8px 32px rgba(109,40,217,.28);
+}
+.btn-cta:hover::before{opacity:1;}
+.btn-cta-icon{font-size:18px;position:relative;z-index:1;}
+.btn-cta-txt{position:relative;z-index:1;}
+.btn-cta-arrow{position:relative;z-index:1;font-size:18px;transition:transform .3s;}
+.btn-cta:hover .btn-cta-arrow{transform:translateX(6px);}
+
+/* Divider */
+.cta-divider{
+  position:relative;z-index:2;
+  width:100%;max-width:500px;height:1px;
+  margin:52px 0 44px;
+  background:linear-gradient(to right,transparent,var(--g2),transparent);
+}
+
+/* Links de contacto */
+.cta-links{
+  position:relative;z-index:2;
+  display:flex;gap:0;
+  width:100%;max-width:520px;
+}
+.cta-link{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:20px 16px;
+  text-decoration:none;
+  position:relative;overflow:hidden;
+  border:1px solid transparent;
+  border-radius:6px;
+  transition:border-color .3s,background .3s,transform .25s;
+  cursor:none;
+}
+/* Línea luminosa morada al hover */
+.cta-link::before{
+  content:'';
+  position:absolute;bottom:0;left:0;right:0;
+  height:1px;
+  background:var(--pu);
+  box-shadow:0 0 10px var(--pu-glow);
+  transform:scaleX(0);
+  transform-origin:center;
+  transition:transform .35s cubic-bezier(.22,1,.36,1);
+}
+.cta-link:hover{
+  border-color:rgba(109,40,217,.18);
+  background:rgba(109,40,217,.04);
+  transform:translateY(-2px);
+}
+.cta-link:hover::before{transform:scaleX(1);}
+.cta-link-icon{
+  font-size:16px;
+  filter:grayscale(1) opacity(.4);
+  transition:filter .25s;
+  line-height:1;
+}
+.cta-link:hover .cta-link-icon{filter:grayscale(0) opacity(1);}
+.cta-link-val{
+  font-family:"Space Grotesk",sans-serif;font-size:12px;
+  font-weight:500;color:var(--g5);text-align:center;
+  transition:color .25s;line-height:1.3;
+}
+.cta-link:hover .cta-link-val{color:var(--wh);}
+.cta-link-lbl{
+  font-family:"DM Mono",monospace;font-size:8px;
+  letter-spacing:.15em;color:var(--g3);text-transform:uppercase;
+  transition:color .25s;
+}
+.cta-link:hover .cta-link-lbl{color:var(--pu);}
+
+/* Separadores verticales entre links */
+.cta-links-sep{width:1px;background:var(--g1);flex-shrink:0;margin:16px 0;}
+
+/* ─── FOOTER ─── */
+footer{padding:36px 64px;border-top:1px solid var(--g1);display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
+.ft-r{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.12em;color:var(--g3);text-align:right;line-height:1.8;}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="trail"></div>
+<canvas id="cv"></canvas>
+
+<!-- NAV — Hablemos abre WhatsApp -->
+<nav id="nav">
+  <a href="#" style="text-decoration:none;"><svg width="148" viewBox="0 0 800 96" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible;">
+  <text x="14" y="74" font-family="Orbitron,sans-serif" font-size="68" font-weight="700" letter-spacing="4">
+    <tspan fill="#D9D9D9">STUDIO ANN</tspan><tspan data-wm-e="st1" fill="transparent">E</tspan>
+  </text>
+  <polygon id="wm-b1-st1" fill="#6D28D9"/>
+  <polygon id="wm-b2-st1" fill="#6D28D9"/>
+  <polygon id="wm-b3-st1" fill="#6D28D9"/>
+</svg></a>
+  <div class="nl">
+    <a href="#narrativa">Sobre mí</a>
+    <a href="#servicios">Servicios</a>
+    <a href="#proceso">Proceso</a>
+    <a href="#contacto">Contacto</a>
+  </div>
+  <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" rel="noopener" class="nav-cta">Hablemos</a>
+</nav>
+
+<!-- ════════ HERO — intacto ════════ -->
+<section id="hero">
+  <div class="h-scan"></div>
+  <div class="h-sep h-sep-l"></div><div class="h-sep h-sep-r"></div>
+  <div class="hc hc-tl"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 9V1h8" stroke="#6D28D9" stroke-width="1.5" stroke-linecap="square"/></svg></div>
+  <div class="hc hc-tr"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 9V1h8" stroke="#6D28D9" stroke-width="1.5" stroke-linecap="square"/></svg></div>
+  <div class="hc hc-bl"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 9V1h8" stroke="#6D28D9" stroke-width="1.5" stroke-linecap="square"/></svg></div>
+  <div class="hc hc-br"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 9V1h8" stroke="#6D28D9" stroke-width="1.5" stroke-linecap="square"/></svg></div>
+  <div class="hbg"><div id="bgw1">STUDIO</div><div id="bgw2">ANNE</div></div>
+  <div class="h-amb"></div>
+  <div class="h-left">
+    <div class="hitem"><span class="hitem-label">01</span><span class="hitem-val">Webs premium</span></div>
+    <div class="hitem"><span class="hitem-label">02</span><span class="hitem-val">Apps a medida</span></div>
+    <div class="hitem"><span class="hitem-label">03</span><span class="hitem-val">Diseño estratégico</span></div>
+  </div>
+  <div class="h-av" id="hAv">
+    <img src="avatar.svg" alt="Anne — Studio Anne"/>
+    <div class="h-av-glow"></div>
+  </div>
+  <div class="h-text">
+    <span class="h-eye">Web · AI · Automation</span>
+    <h1 class="h-h1">Hola, soy <strong>Anne.</strong></h1>
+    <p class="h-sub">Hago que las marcas se vean mejor en internet.</p>
+  </div>
+  <div class="h-btns">
+    <a href="#servicios" class="btn-p">Ver proyectos →</a>
+    <a href="#contacto" class="btn-g">Hablemos</a>
+  </div>
+  <div class="h-right">
+    <div class="hitem"><span class="hitem-label">04</span><span class="hitem-val">Experiencia digital</span></div>
+    <div class="hitem"><span class="hitem-label">05</span><span class="hitem-val">IA aplicada</span></div>
+    <div class="hitem"><span class="hitem-label">06</span><span class="hitem-val">Automatización</span></div>
+  </div>
+  <div class="h-scroll">scroll</div>
+</section>
+
+<!-- ════════ NARRATIVA ════════ -->
+<div id="narrativa">
+  <div class="narr-sticky">
+    <div class="narr-amb"></div>
+    <div class="narr-phrase active">
+      <div class="narr-txt">No me obsesiona<br><span class="hl">hacer más webs.</span></div>
+      <div class="narr-num">01 / 05</div>
+    </div>
+    <div class="narr-phrase">
+      <div class="narr-txt">Me obsesiona<br><span class="ac">hacerlas mejor.</span></div>
+      <div class="narr-num">02 / 05</div>
+    </div>
+    <div class="narr-phrase">
+      <div class="narr-txt">Creo que<br><span class="hl">los detalles</span> importan.</div>
+      <div class="narr-num">03 / 05</div>
+    </div>
+    <div class="narr-phrase">
+      <div class="narr-txt">Que una web <span class="hl">rápida</span><br>vale más que una web <span class="dim">complicada.</span></div>
+      <div class="narr-num">04 / 05</div>
+    </div>
+    <div class="narr-phrase">
+      <div class="narr-txt">Y que <span class="hl">menos</span><br>puede decir <span class="ac">más.</span></div>
+      <div class="narr-num">05 / 05</div>
+    </div>
+  </div>
+  <div class="narr-spacer"></div>
+</div>
+<div class="ndots" id="ndots">
+  <div class="nd on"></div><div class="nd"></div><div class="nd"></div>
+  <div class="nd"></div><div class="nd"></div>
+</div>
+
+<!-- ════════ SERVICIOS ════════ -->
+<section class="sec" id="servicios">
+  <div class="sec-lbl rv">Servicios</div>
+  <h2 class="serv-title rv">Lo que puedo<br><strong>crear para</strong><span class="pu"> tu marca.</span></h2>
+  <p class="serv-subtitle rv">Cada proyecto es diferente. Pero todos tienen algo en común: claridad, personalidad y atención al detalle.</p>
+  <div class="serv-grid">
+    <div class="serv-card rv d1">
+      <span class="serv-num">01</span>
+      <div class="serv-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="18" height="14" rx="2" stroke="#6D28D9" stroke-width="1.2"/><line x1="1" y1="5" x2="19" y2="5" stroke="#6D28D9" stroke-width="1.2"/><circle cx="3.5" cy="3" r=".8" fill="#6D28D9"/><circle cx="6" cy="3" r=".8" fill="#6D28D9"/><rect x="4" y="8" width="6" height="1.5" rx=".5" fill="#6D28D9" opacity=".5"/><rect x="4" y="11" width="10" height="1.5" rx=".5" fill="#6D28D9" opacity=".3"/><line x1="5" y1="17" x2="15" y2="17" stroke="#6D28D9" stroke-width="1.2"/><line x1="10" y1="15" x2="10" y2="17" stroke="#6D28D9" stroke-width="1.2"/></svg></div>
+      <div class="serv-name">Webs</div>
+      <p class="serv-desc">Desde una landing hasta una web completa. Diseñada para que se vea diferente y convierta visitantes en clientes.</p>
+      <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" rel="noopener" class="serv-cta">Hablemos de tu web <span>→</span></a>
+    </div>
+    <div class="serv-card rv d2">
+      <span class="serv-num">02</span>
+      <div class="serv-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="4" y="1" width="12" height="18" rx="2" stroke="#6D28D9" stroke-width="1.2"/><line x1="4" y1="5" x2="16" y2="5" stroke="#6D28D9" stroke-width="1.2"/><line x1="4" y1="15" x2="16" y2="15" stroke="#6D28D9" stroke-width="1.2"/><rect x="6.5" y="7.5" width="7" height="1.2" rx=".4" fill="#6D28D9" opacity=".5"/><rect x="6.5" y="10.5" width="5" height="1.2" rx=".4" fill="#6D28D9" opacity=".35"/><circle cx="10" cy="17" r="1" fill="#6D28D9" opacity=".6"/></svg></div>
+      <div class="serv-name">Aplicaciones</div>
+      <p class="serv-desc">Herramientas digitales con IA y automatización. Resuelven problemas reales, funcionan solas, escalan contigo.</p>
+      <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" rel="noopener" class="serv-cta">Hablemos de tu app <span>→</span></a>
+    </div>
+    <div class="serv-card rv d3">
+      <span class="serv-num">03</span>
+      <div class="serv-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#6D28D9" stroke-width="1.2"/><circle cx="10" cy="10" r="3" stroke="#6D28D9" stroke-width="1.2"/><line x1="10" y1="2" x2="10" y2="7" stroke="#6D28D9" stroke-width="1.2"/><line x1="10" y1="13" x2="10" y2="18" stroke="#6D28D9" stroke-width="1.2"/><line x1="2" y1="10" x2="7" y2="10" stroke="#6D28D9" stroke-width="1.2"/><line x1="13" y1="10" x2="18" y2="10" stroke="#6D28D9" stroke-width="1.2"/></svg></div>
+      <div class="serv-name">Experiencias</div>
+      <p class="serv-desc">Interfaces que hacen que una marca se sienta diferente. Diseño como ventaja competitiva, no como decoración.</p>
+      <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" rel="noopener" class="serv-cta">Hablemos de tu marca <span>→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ PROCESO ════════ -->
+<section class="sec" id="proceso">
+  <div class="sec-lbl rv">Proceso</div>
+  <div class="proc-grid">
+    <div class="pc rv d1"><span class="pc-num">01</span><div class="pc-title">Entender</div><p class="pc-desc">Entiendo tu negocio y tus objetivos antes de diseñar una sola pantalla.</p></div>
+    <div class="pc rv d2"><span class="pc-num">02</span><div class="pc-title">Diseñar</div><p class="pc-desc">Diseño una experiencia clara y atractiva con dirección visual propia.</p></div>
+    <div class="pc rv d3"><span class="pc-num">03</span><div class="pc-title">Construir</div><p class="pc-desc">Transformo el diseño en una web real. Código limpio, resultado preciso.</p></div>
+    <div class="pc rv d4"><span class="pc-num">04</span><div class="pc-title">Pulir</div><p class="pc-desc">Ajustamos detalles hasta que todo esté exactamente bien.</p></div>
+  </div>
+</section>
+
+<!-- ════════ CTA FINAL ════════ -->
+<section id="contacto">
+  <canvas id="cv-cta"></canvas>
+  <div class="cta-grid-bg"></div>
+  <div class="cta-glow"></div>
+
+  <div class="cta-av rv d1"><img src="avatar.svg" alt="Anne"/></div>
+
+  <div class="cta-lbl rv d2">¿Listo para empezar?</div>
+
+  <div class="cta-headline rv d3">
+    <span class="cta-h-line1">Hablemos.</span>
+    <span class="cta-h-line2">Creemos algo increíble.</span>
+  </div>
+
+  <p class="cta-desc rv d4">
+    Cuéntame tu idea. Yo me encargo de convertirla<br>en algo que se vea increíble.
+  </p>
+
+  <!-- CTA principal → WhatsApp -->
+  <a href="https://wa.me/51957661922?text=Hola%20Anne%20%F0%9F%91%8B.%20Acabo%20de%20ver%20tu%20web%20y%20me%20gustar%C3%ADa%20contarte%20m%C3%A1s%20sobre%20mi%20negocio%20para%20ver%20c%C3%B3mo%20podr%C3%ADamos%20trabajar%20juntos." target="_blank" rel="noopener" class="btn-cta rv d5">
+    <span class="btn-cta-icon">💬</span>
+    <span class="btn-cta-txt">Escribir por WhatsApp</span>
+    <span class="btn-cta-arrow">→</span>
+  </a>
+
+  <div class="cta-divider rv d5"></div>
+
+  <!-- Links de contacto -->
+  <div class="cta-links rv d6">
+
+    <a href="mailto:hola@studioanne.com" class="cta-link">
+      <svg class="cta-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M2 7l10 7 10-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span class="cta-link-val">hola@studioanne.com</span>
+      <span class="cta-link-lbl">Email directo</span>
+    </a>
+
+    <div class="cta-links-sep"></div>
+
+    <a href="https://www.instagram.com/by_studioanne/" target="_blank" rel="noopener" class="cta-link">
+      <svg class="cta-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
+      </svg>
+      <span class="cta-link-val">@by_studioanne</span>
+      <span class="cta-link-lbl">Instagram</span>
+    </a>
+
+    <div class="cta-links-sep"></div>
+
+    <a href="https://www.tiktok.com/@bystudioanne" target="_blank" rel="noopener" class="cta-link">
+      <svg class="cta-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M19 8.5a4.5 4.5 0 01-4.5-4.5h-3V15.5a2.5 2.5 0 11-2.5-2.5c.28 0 .54.05.78.13V9.6a6.5 6.5 0 104.72 6.27V8.5H19z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <span class="cta-link-val">@bystudioanne</span>
+      <span class="cta-link-lbl">TikTok</span>
+    </a>
+
+    <div class="cta-links-sep"></div>
+
+    <div class="cta-link cta-link-loc" style="cursor:default;">
+      <!-- GPS icon — blanco/gris por defecto, morado al hover -->
+      <div class="loc-gps-wrap">
+        <svg class="cta-svg-icon loc-pin" width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+                stroke="currentColor" stroke-width="1.5"
+                class="loc-body"/>
+          <circle cx="12" cy="9" r="2.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <!-- Ondas radar: solo se activan al hover -->
+        <span class="loc-ring r1"></span>
+        <span class="loc-ring r2"></span>
+        <span class="loc-ring r3"></span>
+      </div>
+      <span class="cta-link-val">Ubicación</span>
+      <span class="cta-link-lbl" style="text-align:center;">Trabajo remoto · todo el mundo</span>
+    </div>
+
+  </div>
+
+<style>
+/* ── Iconos SVG: grises por defecto, morado al hover ── */
+.cta-svg-icon {
+  color: var(--g4);
+  transition: color .3s;
+  display: block;
+  flex-shrink: 0;
+}
+.cta-link:hover .cta-svg-icon { color: var(--pu); }
+
+/* GPS wrapper — necesita overflow visible para las ondas */
+.loc-gps-wrap {
+  position: relative;
+  width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: visible;
+}
+
+/* Ondas radar — invisibles por defecto */
+.loc-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  border-radius: 50%;
+  border: 1px solid var(--pu);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%,-50%) scale(0);
+}
+.r1 { width: 28px; height: 28px; }
+.r2 { width: 44px; height: 44px; }
+.r3 { width: 62px; height: 62px; }
+
+/* Solo animan al hover */
+.cta-link-loc:hover .r1 { animation: gps-ring 1.8s ease-out infinite; }
+.cta-link-loc:hover .r2 { animation: gps-ring 1.8s ease-out .3s infinite; }
+.cta-link-loc:hover .r3 { animation: gps-ring 1.8s ease-out .6s infinite; }
+
+@keyframes gps-ring {
+  0%   { transform: translate(-50%,-50%) scale(.5); opacity: .6; }
+  100% { transform: translate(-50%,-50%) scale(1);  opacity: 0;  }
+}
+</style>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <svg width="110" viewBox="0 0 800 96" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible;">
+  <text x="14" y="74" font-family="Orbitron,sans-serif" font-size="68" font-weight="700" letter-spacing="4">
+    <tspan fill="#1a1a1a">STUDIO ANN</tspan><tspan data-wm-e="st2" fill="transparent">E</tspan>
+  </text>
+  <polygon id="wm-b1-st2" fill="#6D28D9"/>
+  <polygon id="wm-b2-st2" fill="#6D28D9"/>
+  <polygon id="wm-b3-st2" fill="#6D28D9"/>
+</svg>
+  <div class="ft-r">
+    Disponible globalmente · Trabajo remoto<br>
+    <span style="color:var(--g2);">© 2026 Studio Anne</span>
+  </div>
+</footer>
+
+<script>
+// ─── CURSOR
+const cur=document.getElementById('cur'),trail=document.getElementById('trail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';},{passive:true});
+(function lt(){tx+=(mx-tx)*.1;ty+=(my-ty)*.1;trail.style.left=tx+'px';trail.style.top=ty+'px';requestAnimationFrame(lt);})();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.width='16px';cur.style.height='16px';cur.style.opacity='.4';trail.style.borderColor='rgba(109,40,217,.8)';});
+  el.addEventListener('mouseleave',()=>{cur.style.width='8px';cur.style.height='8px';cur.style.opacity='1';trail.style.borderColor='rgba(109,40,217,.4)';});
+});
+
+// ─── PARTÍCULAS GLOBALES
+function makeParticleSystem(canvas, count, alpha_max) {
+  const ctx = canvas.getContext('2d');
+  let W, H, pts = [];
+  function resize() { W = canvas.width = canvas.offsetWidth || window.innerWidth; H = canvas.height = canvas.offsetHeight || window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize, {passive:true});
+  function mk() { return {x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.12,vy:(Math.random()-.5)*.12,r:Math.random()*1.4+.2,a:Math.random()*alpha_max*.5+.04,da:(Math.random()-.5)*.0012}; }
+  for(let i=0;i<count;i++) pts.push(mk());
+  function tick() {
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.a+=p.da;
+      if(p.a<.03)p.da=Math.abs(p.da);if(p.a>alpha_max)p.da=-Math.abs(p.da);
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(109,40,217,${p.a})`;ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// Sistema global
+makeParticleSystem(document.getElementById('cv'), 90, .3);
+
+// Sistema local CTA — más denso y visible
+const cvCta = document.getElementById('cv-cta');
+if(cvCta) {
+  cvCta.style.position='absolute';
+  cvCta.style.inset='0';
+  const ctaObs = new IntersectionObserver(entries=>{
+    if(entries[0].isIntersecting) {
+      const parent = document.getElementById('contacto');
+      cvCta.width  = parent.offsetWidth;
+      cvCta.height = parent.offsetHeight;
+      makeParticleSystem(cvCta, 60, .35);
+      ctaObs.disconnect();
+    }
+  });
+  ctaObs.observe(document.getElementById('contacto'));
+}
+
+// ─── NAV
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('on',window.scrollY>40),{passive:true});
+
+// ─── HERO PARALLAX
+const hAv=document.getElementById('hAv'),bgw1=document.getElementById('bgw1'),bgw2=document.getElementById('bgw2');
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  if(hAv)hAv.style.transform=`translateY(${-y*.04}px)`;
+  if(bgw1)bgw1.style.transform=`translate(-50%,-55%) translateY(${y*.14}px) translateX(${-y*.015}px)`;
+  if(bgw2)bgw2.style.transform=`translate(-50%,-14%) translateY(${y*.09}px) translateX(${y*.015}px)`;
+},{passive:true});
+
+// ─── REVEAL
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);}});},{threshold:.1,rootMargin:'0px 0px -50px 0px'});
+document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+
+// ─── NARRATIVA
+(function(){
+  const section=document.getElementById('narrativa'),dotsEl=document.getElementById('ndots');
+  const phrases=document.querySelectorAll('.narr-phrase'),ndEls=document.querySelectorAll('.nd');
+  const N=phrases.length;let cur=-1;
+  function set(i){
+    if(i===cur)return;
+    phrases.forEach((p,idx)=>{p.classList.remove('active','exit');if(idx===i)p.classList.add('active');else if(idx<i)p.classList.add('exit');});
+    ndEls.forEach((d,idx)=>d.classList.toggle('on',idx===i));cur=i;
+  }
+  window.addEventListener('scroll',()=>{
+    const r=section.getBoundingClientRect(),total=section.offsetHeight-window.innerHeight;
+    const scrolled=Math.max(0,-r.top),progress=Math.min(1,scrolled/total);
+    dotsEl.classList.toggle('show',r.top<0&&r.bottom>window.innerHeight);
+    set(Math.min(N-1,Math.floor(progress*N)));
+  },{passive:true});
+  set(0);
+})();
+</script>
+
+<script>
+(function() {
+  function positionWM() {
+    document.querySelectorAll('[data-wm-e]').forEach(function(eTspan) {
+      var id = eTspan.getAttribute('data-wm-e');
+      var b1 = document.getElementById('wm-b1-'+id);
+      var b2 = document.getElementById('wm-b2-'+id);
+      var b3 = document.getElementById('wm-b3-'+id);
+      if (!b1) return;
+      try {
+        var bb = eTspan.getBBox();
+        // x = posición real de la E (incluye el gap de letter-spacing antes de ella)
+        var x  = bb.x;
+        var W  = bb.width;  // ancho real del glifo E en Orbitron 700 @ 68px
+        
+        // Proporciones basadas en el trazo de Orbitron 700 a 68px
+        // El trazo de Orbitron es ~13px, usamos eso para las barras
+        var bH   = 14;   // grosor de cada barra
+        var gap  = 11;   // espacio entre barras
+        var cham = 9;    // chaflán 45°
+        var top  = 8;    // y inicio de la caja (alineado con el texto)
+
+        // Barra TOP — chaflán en esquina superior derecha
+        b1.setAttribute('points', [
+          x+','+top,
+          (x+W)+','+top,
+          (x+W+cham)+','+(top+cham),
+          (x+W+cham)+','+(top+bH),
+          x+','+(top+bH)
+        ].join(' '));
+
+        // Barra MID — 82% del ancho, chaflán superior derecho
+        var t2 = top + bH + gap;
+        var W2 = W * 0.82;
+        b2.setAttribute('points', [
+          x+','+t2,
+          (x+W2)+','+t2,
+          (x+W2+cham)+','+(t2+cham),
+          (x+W2+cham)+','+(t2+bH),
+          x+','+(t2+bH)
+        ].join(' '));
+
+        // Barra BOT — ancho completo, chaflán inferior derecho (espejo del top)
+        var t3 = t2 + bH + gap;
+        b3.setAttribute('points', [
+          x+','+t3,
+          (x+W)+','+t3,
+          (x+W)+','+(t3+bH-cham),
+          (x+W-cham)+','+(t3+bH),
+          x+','+(t3+bH)
+        ].join(' '));
+
+      } catch(e) {}
+    });
+  }
+
+  positionWM();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function() {
+      positionWM();
+      setTimeout(positionWM, 150);
+    });
+  }
+  setTimeout(positionWM, 400);
+  setTimeout(positionWM, 900);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Anne</title>
+<meta name="description" content="Studio Anne. Web · AI · Automation. Diseño web, IA y automatización.">
+<style>
+html,body{margin:0;padding:0;background:#080808;min-height:100vh;}
+</style>
+<script>
+// Detección inmediata antes del primer paint
+// Prioridad: user agent (más fiable para dispositivos reales)
+// Fallback: ancho de pantalla
+(function(){
+  var ua = navigator.userAgent || '';
+  var isMob = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)
+           || (window.innerWidth <= 768 && 'ontouchstart' in window);
+  
+  // Redirect inmediato — sin flash de contenido
+  if (isMob) {
+    document.location.replace('./mobile.html');
+  } else {
+    document.location.replace('./desktop.html');
+  }
+})();
+</script>
+</head>
+<body>
+<!-- Fallback si JS está desactivado: carga desktop -->
+<noscript>
+  <meta http-equiv="refresh" content="0;url=./desktop.html">
+</noscript>
+</body>
+</html>
